@@ -9,34 +9,51 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    # Explicit bash also enables pipefail
+    shell: bash
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          # Keep the write token out of reach of the Gradle build
+          persist-credentials: false
 
       - name: Setup Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
 
-      - name: Set gradlew executable
-        run: chmod +x ./gradlew
-
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          # Release jars are built clean, never from caches written by other runs
+          cache-disabled: true
 
       - name: Execute Gradle build
-        run: ./gradlew build
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build
+
+      - name: Download matching Fabric API
+        run: |
+          # The Fabric API jar the mod was built against
+          v=$(grep '^fabric_version=' gradle.properties | cut -d= -f2)
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 \
+            -o "fabric-api-$v.jar" \
+            "https://github.com/FabricMC/fabric/releases/download/${v//+/%2B}/fabric-api-${v//+/%2B}.jar"
 
       - name: Upload jars to release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # Also attach the Fabric API jar the mod was built against
-          v=$(grep '^fabric_version=' gradle.properties | cut -d= -f2)
-          curl -fsSL -o "fabric-api-$v.jar" "https://github.com/FabricMC/fabric/releases/download/${v//+/%2B}/fabric-api-${v//+/%2B}.jar"
-          gh release upload "${{ github.event.release.tag_name }}" build/libs/*.jar "fabric-api-$v.jar" --clobber
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" build/libs/*.jar fabric-api-*.jar --clobber
