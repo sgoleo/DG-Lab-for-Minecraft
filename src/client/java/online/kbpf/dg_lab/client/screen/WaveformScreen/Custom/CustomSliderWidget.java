@@ -19,9 +19,9 @@ public abstract class CustomSliderWidget extends AbstractSliderButton {
         super(x, y, width, height, text, value);
     }
 
-    public void setValue(int value) {
+    public void setValue(int value, int maximum) {
         this.setMessage(Component.literal(String.valueOf(value)));
-        this.value = (double) value / 100;
+        this.value = (double) value / maximum;
     }
 
     @Override

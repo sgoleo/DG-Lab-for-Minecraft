@@ -33,14 +33,15 @@ public class ToolQR {
         }
         else {
             int port = modConfig.getPort();
-            StringBuilder url = new StringBuilder("https://www.dungeon-lab.com/app-download.php#DGLAB-SOCKET#ws://").append(ipAddress).append(':').append(port).append("/1234-123456789-12345-12345-01");
+
             String filePath = "QR.png";
             try {
+                String url = Dg_labClient.getServer().newQr(ipAddress, port, modConfig.isV4());
                 Map<EncodeHintType, Object> hints = new HashMap<>();
                 hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.H);
                 hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
 
-                BitMatrix bitMatrix = new MultiFormatWriter().encode(url.toString(), BarcodeFormat.QR_CODE, 300, 300, hints);
+                BitMatrix bitMatrix = new MultiFormatWriter().encode(url, BarcodeFormat.QR_CODE, 300, 300, hints);
 
                 BufferedImage image = new BufferedImage(300, 300, BufferedImage.TYPE_INT_RGB);
                 for (int x = 0; x < 300; x++) {
@@ -53,12 +54,16 @@ public class ToolQR {
                 ImageIO.write(image, "png", qrCodeFile);
 
 
-                ProcessBuilder pb = new ProcessBuilder("cmd", "/c", "start", "", "\"" + qrCodeFile.getAbsolutePath() + "\"");
-                pb.start();
+                if (java.awt.Desktop.isDesktopSupported() && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.OPEN)) {
+                    java.awt.Desktop.getDesktop().open(qrCodeFile);
+                } else if (Minecraft.getInstance().player != null) {
+                    Minecraft.getInstance().player.sendSystemMessage(Component.literal(qrCodeFile.getAbsolutePath()));
+                }
 
 
             } catch (Exception e) {
-                e.printStackTrace();
+                if (Minecraft.getInstance().player != null)
+                    Minecraft.getInstance().player.sendSystemMessage(Component.literal("QR 產生失敗 " + e.getMessage()));
             }
         }
 

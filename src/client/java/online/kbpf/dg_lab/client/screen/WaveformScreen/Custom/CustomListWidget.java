@@ -120,7 +120,7 @@ public class CustomListWidget extends AbstractSelectionList<CustomListWidget.Ent
                 protected void applyValue() {}
             };
 
-            frequency = new CustomSliderWidget(0, 0, 100, 15, Component.literal(String.valueOf(list.get(this.index).getFrequency())), list.get(this.index).getFrequency() * 0.01) {
+            frequency = new CustomSliderWidget(0, 0, 100, 15, Component.literal(String.valueOf(list.get(this.index).getFrequency())), list.get(this.index).getFrequency() / 240.0) {
 
                 @Override
                 protected void updateMessage() {
@@ -130,8 +130,8 @@ public class CustomListWidget extends AbstractSelectionList<CustomListWidget.Ent
 
                 @Override
                 protected void applyValue() {
-                    if(value < 0.1) value = 0.1;
-                    Entry.this.controlBar.setFrequency((int) (value * 100));
+                    if(value < 10.0 / 240) value = 10.0 / 240;
+                    Entry.this.controlBar.setFrequency((int) Math.round(value * 240));
                     list.set(Entry.this.index, Entry.this.controlBar);
                     updateFrequency(getBackFrequencyOff(Entry.this.index), Entry.this.index);
                     updateFrequency(Entry.this.index, getNextFrequencyOff(Entry.this.index));
@@ -254,8 +254,8 @@ public class CustomListWidget extends AbstractSelectionList<CustomListWidget.Ent
             S_enable.setRectangle(22, 8, frequency.getX() + frequency.getWidth() + 20, y);
             strength.setRectangle((int) (entryWidth * 0.6), 8, S_enable.getX() + 22, y);
             if(list.get(this.index) != null) {
-                strength.setValue(list.get(this.index).getStrength());
-                frequency.setValue(list.get(this.index).getFrequency());
+                strength.setValue(list.get(this.index).getStrength(), 100);
+                frequency.setValue(list.get(this.index).getFrequency(), 240);
             }
 
             F_enable.extractRenderState(context, mouseX, mouseY, deltaTicks);

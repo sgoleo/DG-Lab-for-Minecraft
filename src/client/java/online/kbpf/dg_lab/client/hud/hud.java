@@ -15,7 +15,7 @@ public class hud implements HudElement {
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, DeltaTracker tickDelta) {
 
         Minecraft client = Minecraft.getInstance();
-        if (client.player != null && client.level != null && (modConfig.getRenderingPositionX() < client.getWindow().getGuiScaledWidth() || modConfig.getRenderingPositionY() < client.getWindow().getGuiScaledHeight())) {
+        if (client.player != null && client.level != null && (modConfig.getRenderingPositionX() < client.getWindow().getGuiScaledWidth() && modConfig.getRenderingPositionY() < client.getWindow().getGuiScaledHeight())) {
 
             // 計算圖標和文本的位置
             int x = modConfig.getRenderingPositionX();
@@ -39,7 +39,7 @@ public class hud implements HudElement {
                 guiGraphics.text(client.font, strengthText1, x, y + 9, 0xFFFFFFFF);
             }
             else {
-                Component strengthText = Component.literal("未連接");
+                Component strengthText = Component.literal(webSocketServer.status());
                 guiGraphics.text(client.font, strengthText, x, y, 0xFFFF0000);
             }
         }

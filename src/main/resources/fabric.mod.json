@@ -7,7 +7,6 @@
   "authors": [],
   "contact": {},
   "license": "All-Rights-Reserved",
-  "icon": "assets/dg_lab/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
@@ -26,7 +25,8 @@
   ],
   "depends": {
     "fabricloader": ">=${loader_version}",
-    "fabric-api": "*",
+    "java": ">=25",
+    "fabric-api": ">=${api_version}",
     "minecraft": "~${minecraft_version}"
   }
 }

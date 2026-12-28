@@ -58,9 +58,20 @@ public abstract class tick {
     public void onTick(CallbackInfo info) {
 
 
-        DGStrength dgStrength = webSocketServer.getStrength(); // 获取DGStrength对象
-
+        if (webSocketServer == null) return;
+        if (player == null || level == null || !webSocketServer.getConnected()) {
+            if (webSocketServer.getConnected()) webSocketServer.emergencyStop();
+            twoPlayerMode = false;
+            Health2P = -1.0F;
+            hasDetectedADelay = hasDetectedBDelay = false;
+            hasDetectedADelayZeroAndStrength = hasDetectedBDelayZeroAndStrength = false;
+            ClearA = ClearB = true;
+            return;
+        }
+        webSocketServer.gameTick();
         TwoPlayer();
+        if (!webSocketServer.getConnected()) return;
+        DGStrength dgStrength = webSocketServer.getStrength();
 
         int ADelayTime = dgStrength.getADelayTime(), BDelayTime = dgStrength.getBDelayTime(); // 获取A和B的等待时间
 
@@ -97,6 +108,7 @@ public abstract class tick {
             ClearA = false;
             if (!hasDetectedADelay) {
                 webSocketServer.sendDgWaveform(2, true, 1);
+                lastRunTickA = tickCounter;
                 hasDetectedADelay = true;
             } else if (tickCounter - lastRunTickA >= waveformMap.get("ADamage").getDuration() * 2) {
                 webSocketServer.sendDgWaveform(2, false, 1);
@@ -107,6 +119,7 @@ public abstract class tick {
             if (AStrength > 0) {
                 if (!hasDetectedADelayZeroAndStrength) {
                     webSocketServer.sendDgWaveform(3, true, 1);
+                    lastRunTickA = tickCounter;
                     hasDetectedADelayZeroAndStrength = true;
                 } else if (tickCounter - lastRunTickA >= waveformMap.get("AHealing").getDuration() * 2) {
                     webSocketServer.sendDgWaveform(3, false, 1);
@@ -125,6 +138,7 @@ public abstract class tick {
             hasDetectedBDelayZeroAndStrength = false;
             if (!hasDetectedBDelay) {
                 webSocketServer.sendDgWaveform(2, true, 2);
+                lastRunTickB = tickCounter;
                 hasDetectedBDelay = true;
             } else if (tickCounter - lastRunTickB >= waveformMap.get("BDamage").getDuration() * 2) {
                 webSocketServer.sendDgWaveform(2, false, 2);
@@ -135,6 +149,7 @@ public abstract class tick {
             if (BStrength > 0) {
                 if (!hasDetectedBDelayZeroAndStrength) {
                     webSocketServer.sendDgWaveform(3, true, 2);
+                    lastRunTickB = tickCounter;
                     hasDetectedBDelayZeroAndStrength = true;
                 } else if (tickCounter - lastRunTickB >= waveformMap.get("BHealing").getDuration() * 2) {
                     webSocketServer.sendDgWaveform(3, false, 2);
@@ -166,18 +181,17 @@ public abstract class tick {
         }
         IntegratedServer server = client.getSingleplayerServer();
         // 2. 判断是否开启了局域网 (isPublished 在 Mojang 中表示是否公开)
-        if(server != null && server.isPublished()){
+        if(server == null || !server.isPublished()) { quit2PMode(); return; }
+        {
 
 
-            if (server.getPlayerList().getPlayerByName(secondPlayer) == null) {
-                if(Health2P > 0.0F){
-                    webSocketServer.sendStrengthToClient((Math.min(webSocketServer.getStrength().getBStrength() + secondPlayerQuitStrength, webSocketServer.getStrength().getBMaxStrength())), 2, 2);
-                }
+            ServerPlayer peer = server.getPlayerList().getPlayerByName(secondPlayer);
+            if (peer == null) {
                 quit2PMode();
                 return;
             }
 
-            float health2P = server.getPlayerList().getPlayerByName(secondPlayer).getHealth();
+            float health2P = peer.getHealth();
 
             if (Health2P == -1.0F){
                 Health2P = health2P;
@@ -192,8 +206,8 @@ public abstract class tick {
 
 
             if (damage > 0.0F) {
-                if (strengthConfig.getBDelayTime() > 0) {
-                    webSocketServer.setBDelayTime(strengthConfig.getBDeathDelay());
+                if (strengthConfig.getBDamageStrength() > 0) {
+                    webSocketServer.setBDelayTime(strengthConfig.getBDelayTime());
                     webSocketServer.sendStrengthToClient((int) Math.max(1.0F,  damage * strengthConfig.getBDamageStrength()), 1, 2);
                 }
             }
@@ -213,6 +227,7 @@ public abstract class tick {
 
     @Unique
     private void quit2PMode(){
+        webSocketServer.emergencyStop();
         twoPlayerMode = false;
         Health2P = -1.0F;
     }

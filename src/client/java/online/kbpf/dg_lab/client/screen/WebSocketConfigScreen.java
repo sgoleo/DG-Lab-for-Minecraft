@@ -18,8 +18,6 @@ import net.minecraft.network.chat.Style;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Timer;
-import java.util.TimerTask;
 
 import static online.kbpf.dg_lab.client.screen.ConfigScreen.*;
 
@@ -89,7 +87,7 @@ public class WebSocketConfigScreen extends Screen {
         }).bounds((int) (width * 0.63), 2 * (ButtonHeight + ButtonDistance) + 20, (int) (width * 0.03), ButtonHeight).tooltip(Tooltip.create(Component.literal("扫描二维码连接的端口,非服务器端口\n非必要无需修改"))).build();
 
         serverPort = new EditBox(this.font, (int) (width * 0.66), 3 * (ButtonHeight + ButtonDistance) + 20, (int) (width * 0.25), ButtonHeight, Component.literal("Enter port..."));
-        serverPort.setValue(String.valueOf(modConfig.getPort()));
+        serverPort.setValue(String.valueOf(modConfig.getServerPort()));
         serverPort.setHint(Component.literal("9999").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xaaaaaa))));
         serverPort.setResponder(this::serverPortText);
         serverPort.setMaxLength(5);
@@ -97,6 +95,12 @@ public class WebSocketConfigScreen extends Screen {
         }).bounds((int) (width * 0.63), 3 * (ButtonHeight + ButtonDistance) + 20, (int) (width * 0.03), ButtonHeight).tooltip(Tooltip.create(Component.literal("服务器对外开放的端口\n非必要无需修改\n修改后请保存重启客户端生效"))).build();
 
 
+        addRenderableWidget(Button.builder(Component.literal(modConfig.isV4() ? "Socket V4" : "Socket V3"), button -> {
+            modConfig.toggleProtocol();
+            button.setMessage(Component.literal(modConfig.isV4() ? "Socket V4" : "Socket V3"));
+        }).bounds(width / 10, 120, width * 4 / 10, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("停止並斷線"), button ->
+                Dg_labClient.getServer().emergencyStop()).bounds(width / 2 + 5, 120, width * 4 / 10, 20).build());
         addRenderableWidget(createQR);
         addRenderableWidget(autoStartWebSocketServer);
         addRenderableWidget(host);
@@ -109,28 +113,12 @@ public class WebSocketConfigScreen extends Screen {
     }
 
 
-    private Timer timer = new Timer(); // 定义一个计时器
-
-    private void hostText(String Text) {
-
-        // 重置计时器
-        if (timer != null) {
-            timer.cancel();
-        }
-
-        // 启动一个新的计时器，延迟更新
-        timer = new Timer();
-        timer.schedule(new TimerTask() {
-            @Override
-            public void run() {
-                // 停止输入一段时间后的操作
-                modConfig.setAddress(Text);
-            }
-        }, 1000); // 延迟时间为 1000ms
-
+    private void hostText(String text) {
+        if (text.matches("[a-zA-Z0-9.:-]+")) modConfig.setAddress(text);
     }
 
     private void toggleNetworkAdapter(){
+        if (linkedHashMap.isEmpty()) return;
         boolean isKeyFound = false;
         for (Map.Entry<String, String> entry : linkedHashMap.entrySet()){
             if(entry.getKey().equals(modConfig.getNetwork())) isKeyFound = true;
@@ -179,6 +167,8 @@ public class WebSocketConfigScreen extends Screen {
         super.extractRenderState(context, mouseX, mouseY, delta);
 
 
+        context.text(this.font, Component.literal(Dg_labClient.getServer().status()), width / 10, 150, 0xffffffff);
+        context.text(this.font, Component.literal("/dglab arm <A上限> <B上限>   ·   P 停止"), width / 10, 164, 0xffffffff);
         context.text(this.font, Component.literal("二维码连接的地址"), (int) (width * 0.1), 49, 0xffffffff);
         context.text(this.font, Component.literal(modConfig.getNetwork()), (int) (width * 0.1), 61, 0xffaaaaaa, false);
         context.text(this.font, Component.literal("二维码连接的端口"), (int) (width * 0.1), 74, 0xffffffff);
