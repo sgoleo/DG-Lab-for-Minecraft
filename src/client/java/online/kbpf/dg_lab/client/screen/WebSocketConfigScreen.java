@@ -104,12 +104,12 @@ public class WebSocketConfigScreen extends Screen {
         addRenderableWidget(createQR);
         addRenderableWidget(autoStartWebSocketServer);
         addRenderableWidget(host);
-        addRenderableOnly(host1);
+        addRenderableWidget(host1);
         addRenderableWidget(host2);
         addRenderableWidget(port);
-        addRenderableOnly(port1);
+        addRenderableWidget(port1);
         addRenderableWidget(serverPort);
-        addRenderableOnly(serverPort1);
+        addRenderableWidget(serverPort1);
     }
 
 
@@ -163,8 +163,8 @@ public class WebSocketConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        super.extractRenderState(context);
 
 
         context.text(this.font, Component.literal(Dg_labClient.getServer().status()), width / 10, 150, 0xffffffff);

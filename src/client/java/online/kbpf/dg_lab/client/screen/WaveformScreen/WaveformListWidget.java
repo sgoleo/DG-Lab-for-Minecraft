@@ -145,7 +145,7 @@ public class WaveformListWidget extends AbstractSelectionList<WaveformListWidget
 
 
         @Override
-        public void extractContent(final GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float deltaTicks) {
+        public void extractContent(final GuiGraphicsExtractor context, boolean hovered) {
             // 获取当前 Entry 的位置 and 尺寸信息
             int entryWidth = ((WaveformListWidget)this.parent).getRowWidth();
             int y = this.getY();
@@ -154,19 +154,19 @@ public class WaveformListWidget extends AbstractSelectionList<WaveformListWidget
             //渲染相关
             //文本框位置宽高
             waveformDataText.setRectangle(x + (int) (entryWidth * 0.3), ButtonHeight, x + (int) (entryWidth * 0.4), y);
-            waveformDataText.extractRenderState(context, mouseX, mouseY, deltaTicks);
+            waveformDataText.extractRenderState(context);
 
             customButton.setRectangle(15, ButtonHeight, waveformDataText.getX() + waveformDataText.getWidth(), y);
-            customButton.extractRenderState(context, mouseX, mouseY, deltaTicks);
+            customButton.extractRenderState(context);
 
 //            copyButton.setRectangle(15, 20, customButton.getX() + 15, y);
-//            copyButton.extractRenderState(context, mouseX, mouseY, deltaTicks);
+//            copyButton.extractRenderState(context);
 //
 //            pasteButton.setRectangle(15, 20, copyButton.getX() + 15, y);
-//            pasteButton.extractRenderState(context, mouseX, mouseY, deltaTicks);
+//            pasteButton.extractRenderState(context);
 
             testButton.setRectangle(15, ButtonHeight, customButton.getX() + 15, y);
-            testButton.extractRenderState(context, mouseX, mouseY, deltaTicks);
+            testButton.extractRenderState(context);
 
 
             context.text(this.textRenderer, this.text, x + (int) (entryWidth * 0.15), y + 5, 0xffffffff);

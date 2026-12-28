@@ -372,42 +372,42 @@ public class StrengthConfigScreen extends Screen {
 
         addRenderableWidget(ADamageStrength);
         addRenderableWidget(BDamageStrength);
-        addRenderableOnly(DamageStrength);
+        addRenderableWidget(DamageStrength);
         addRenderableWidget(ADelayTime);
         addRenderableWidget(BDelayTime);
-        addRenderableOnly(DelayTime);
+        addRenderableWidget(DelayTime);
         addRenderableWidget(ADownTime);
         addRenderableWidget(BDownTime);
-        addRenderableOnly(DownTime);
+        addRenderableWidget(DownTime);
         addRenderableWidget(ADownValue);
         addRenderableWidget(BDownValue);
-        addRenderableOnly(DownValue);
+        addRenderableWidget(DownValue);
         addRenderableWidget(ADeathStrength);
         addRenderableWidget(BDeathStrength);
-        addRenderableOnly(DeathStrength);
+        addRenderableWidget(DeathStrength);
         addRenderableWidget(ADeathDelay);
         addRenderableWidget(BDeathDelay);
-        addRenderableOnly(DeathDelay);
+        addRenderableWidget(DeathDelay);
         addRenderableWidget(AMin);
         addRenderableWidget(BMin);
-        addRenderableOnly(Min);
+        addRenderableWidget(Min);
 
         // --- 新增的 addDrawable (從這裡開始) ---
         addRenderableWidget(ABreakBlockStrength);
         addRenderableWidget(BBreakBlockStrength);
-        addRenderableOnly(BreakBlockStrength);
+        addRenderableWidget(BreakBlockStrength);
         addRenderableWidget(ABreakBlockDelay);
         addRenderableWidget(BBreakBlockDelay);
-        addRenderableOnly(BreakBlockDelay);
+        addRenderableWidget(BreakBlockDelay);
         // --- 新增的 addDrawable (到這裡結束) ---
 
         // +++ 攻擊生物反饋 (由此開始) +++
         addRenderableWidget(AAttackEntityStrength);
         addRenderableWidget(BAttackEntityStrength);
-        addRenderableOnly(AttackEntityStrength);
+        addRenderableWidget(AttackEntityStrength);
         addRenderableWidget(AAttackEntityDelay);
         addRenderableWidget(BAttackEntityDelay);
-        addRenderableOnly(AttackEntityDelay);
+        addRenderableWidget(AttackEntityDelay);
         // +++ (到此結束) +++
     }
 

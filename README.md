@@ -1,6 +1,6 @@
 # DG-LAB for Minecraft · 1.4.0
 
-本分支採用 Gradle 9.8.2 與 Loom 1.19.7，對應 Minecraft 26.3、Java 25、Fabric Loader 0.20.1、Fabric API 0.165.0+26.3。請安裝 build/libs 中沒有 sources 後綴的 JAR。其他遊戲版本請選擇對應分支。
+本分支採用 Gradle 9.8.2 與 Loom 1.19.7，對應 Minecraft 26.4.1、Java 25、Fabric Loader 0.20.1、Fabric API 0.170.1+26.4.1。請安裝 build/libs 中沒有 sources 後綴的 JAR。其他遊戲版本請選擇對應分支。
 
 ## 配對與停止
 

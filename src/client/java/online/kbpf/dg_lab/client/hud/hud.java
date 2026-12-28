@@ -3,7 +3,6 @@ package online.kbpf.dg_lab.client.hud;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.network.chat.Component;
 import static online.kbpf.dg_lab.client.Dg_labClient.modConfig;
 import static online.kbpf.dg_lab.client.Dg_labClient.webSocketServer;
@@ -12,7 +11,7 @@ public class hud implements HudElement {
 
     //屏幕強度顯示
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, DeltaTracker tickDelta) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
 
         Minecraft client = Minecraft.getInstance();
         if (client.player != null && client.level != null && (modConfig.getRenderingPositionX() < client.getWindow().getGuiScaledWidth() && modConfig.getRenderingPositionY() < client.getWindow().getGuiScaledHeight())) {

@@ -5,3 +5,4 @@ out/
 build.log
 .gradle/
 QR.png
+/logs/

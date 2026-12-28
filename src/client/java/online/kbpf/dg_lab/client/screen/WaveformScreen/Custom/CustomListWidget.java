@@ -243,7 +243,7 @@ public class CustomListWidget extends AbstractSelectionList<CustomListWidget.Ent
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float deltaTicks) {
+        public void extractContent(GuiGraphicsExtractor context, boolean hovered) {
             // 保存索引、位置和大小等信息
             int entryWidth = ((CustomListWidget)this.parent).getRowWidth();
             int y = this.getY();
@@ -258,10 +258,10 @@ public class CustomListWidget extends AbstractSelectionList<CustomListWidget.Ent
                 frequency.setValue(list.get(this.index).getFrequency(), 240);
             }
 
-            F_enable.extractRenderState(context, mouseX, mouseY, deltaTicks);
-            frequency.extractRenderState(context, mouseX, mouseY, deltaTicks);
-            S_enable.extractRenderState(context, mouseX, mouseY, deltaTicks);
-            strength.extractRenderState(context, mouseX, mouseY, deltaTicks);
+            F_enable.extractRenderState(context);
+            frequency.extractRenderState(context);
+            S_enable.extractRenderState(context);
+            strength.extractRenderState(context);
         }
     }
 

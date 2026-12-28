@@ -1,7 +1,7 @@
 package online.kbpf.dg_lab.client.screen.WaveformScreen.Custom;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.network.chat.Component;
@@ -25,14 +25,14 @@ public abstract class CustomSliderWidget extends AbstractSliderButton {
     }
 
     @Override
-    public void extractWidgetRenderState(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+    public void extractWidgetRenderState(final GuiGraphicsExtractor graphics) {
         Minecraft minecraftClient = Minecraft.getInstance();
 
         int alphaVal = (int)(this.alpha * 255.0F) & 0xFF;
         int whiteWithAlpha = 0x00FFFFFF | (alphaVal << 24);
 
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.getTexture(), this.getX(), this.getY(), this.getWidth(), this.getHeight(), whiteWithAlpha);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.getHandleTexture(), this.getX() + (int)(this.value * (double)(this.width - 8)), this.getY(), 8, this.getHeight(), whiteWithAlpha);
+        graphics.blitSprite(GuiPipeline.TEXTURED, this.getTexture(), this.getX(), this.getY(), this.getWidth(), this.getHeight(), whiteWithAlpha);
+        graphics.blitSprite(GuiPipeline.TEXTURED, this.getHandleTexture(), this.getX() + (int)(this.value * (double)(this.width - 8)), this.getY(), 8, this.getHeight(), whiteWithAlpha);
         
         int baseColor = this.active ? 0xFFFFFFFF : 0xFF9E9E9E;
         int textColor = (baseColor & 0x00FFFFFF) | (alphaVal << 24);

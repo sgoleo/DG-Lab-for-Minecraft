@@ -17,7 +17,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
-import org.lwjgl.sdl.SDLScancode;
 
 import java.net.InetSocketAddress;
 import java.util.Map;
@@ -57,14 +56,13 @@ public class Dg_labClient implements ClientModInitializer {
 
         keyBinding = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "打开配置界面",
-                InputConstants.Type.KEYBOARD,
-                SDLScancode.SDL_SCANCODE_O,
+                InputConstants.KEY_O,
                 CATEGORY
 
         ));
 
         stopKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "DG-Lab 全部停止", InputConstants.Type.KEYBOARD, SDLScancode.SDL_SCANCODE_P, CATEGORY));
+                "DG-Lab 全部停止", InputConstants.KEY_P, CATEGORY));
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(
                 client -> webSocketServer.shutdown());
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
