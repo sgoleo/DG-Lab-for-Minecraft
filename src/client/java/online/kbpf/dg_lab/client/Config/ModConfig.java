@@ -12,7 +12,10 @@ import java.net.SocketException;
 import java.net.UnknownHostException;
 
 public class ModConfig {
-    private boolean AutoStartWebSocketServer = true;
+    private boolean AutoStartWebSocketServer = false;
+    private boolean useV4;
+    public boolean isV4() { return useV4; }
+    public void toggleProtocol() { useV4 = !useV4; }
     private int RenderingPositionX = 20;
     private int RenderingPositionY = 20;
     private int port = 9999, serverPort = port;
@@ -52,7 +55,7 @@ public class ModConfig {
     }
 
     public void setPort(int port) {
-        this.port = (port <0 || port > 65535) ? 9999 : port;
+        this.port = (port <1 || port > 65535) ? 9999 : port;
     }
 
     public int getServerPort() {
@@ -60,7 +63,7 @@ public class ModConfig {
     }
 
     public void setServerPort(int serverPort) {
-        this.serverPort = (serverPort <0 || serverPort > 65535) ? 9999 : serverPort;
+        this.serverPort = (serverPort <1 || serverPort > 65535) ? 9999 : serverPort;
     }
 
     public String getAddress() {
@@ -89,6 +92,9 @@ public class ModConfig {
 
     public void setAddress(String address) {
         this.address = address;
+        address2 = true;
+        network2 = false;
+        if (!address.matches("[0-9.]+") || !address.matches("[0-9]+(\\.[0-9]+){3}")) return;
         try {
             // 通过IP地址获取InetAddress对象
             InetAddress inetAddress = InetAddress.getByName(address);
@@ -132,11 +138,12 @@ public class ModConfig {
         Gson gson = new Gson();
         File file = new File("config/dg-lab/ModConfig.json");
         if (!file.exists()) {
-            return new ModConfig(true, 20, 20); // 默认的对象，可以根据需求初始化
+            return new ModConfig(false, 20, 20); // 默认的对象，可以根据需求初始化
         }
         try (Reader reader = new FileReader("config/dg-lab/ModConfig.json")) {
             NetworkAdapter networkInterface = new NetworkAdapter();
             ModConfig modConfig = gson.fromJson(reader, ModConfig.class);
+            if (modConfig == null) return new ModConfig(false, 20, 20);
             if(!modConfig.address2 || (modConfig.network2&&networkInterface.getNetworkMap().size() == 1)) modConfig.autoGetNetworkAddress();
             else if(modConfig.network2){
                 String address = networkInterface.NICGetaddress(modConfig.network);
@@ -151,7 +158,7 @@ public class ModConfig {
             e.printStackTrace();
             // Handle other JSON related exceptions
         }
-        return null;
+        return new ModConfig(false, 20, 20);
     }
 
 

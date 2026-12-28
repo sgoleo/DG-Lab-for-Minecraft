@@ -40,7 +40,7 @@ public class ConfigScreen extends Screen {
 
     public AbstractSliderButton RenderingPositionX;
     public AbstractSliderButton RenderingPositionY;
-    public AbstractSliderButton SPQS;//第二个玩家退出强度 Second Player Quit Strength
+    public Button stop;
 
     public EditBox secondPlayerName;
 
@@ -70,27 +70,8 @@ public class ConfigScreen extends Screen {
 
         int width1 = client.getWindow().getGuiScaledWidth(), height1 = client.getWindow().getGuiScaledHeight();
 
-        CustomConfig = Button.builder(Component.literal("test"), button -> {
-//            client.gui.setScreen(customScreen);
-        }).bounds((int) ((double) width / 2 - (width * 0.4) - 5), 140, (int) (width * 0.4), ButtonHeight).build();
-
-
-
-
-
-        SPQS = new AbstractSliderButton((int) ((double) width / 2 + 5), 140 - (2 * (ButtonDistance + ButtonHeight)), (int) (width * 0.2), ButtonHeight,Component.literal("2P退出強度：" + secondPlayerQuitStrength), secondPlayerQuitStrength * 0.005) {
-            @Override
-            protected void updateMessage() {
-
-            }
-
-            @Override
-            protected void applyValue() {
-                int tmp = (int) (this.value * 200);
-                secondPlayerQuitStrength = tmp;
-                SPQS.setMessage(Component.literal("2P退出強度：" + ((tmp == 0)? "已關閉" : tmp)));
-            }
-        };
+        stop = Button.builder(Component.literal("全部停止"), button -> webSocketServer.emergencyStop())
+                .bounds(width / 2 + 5, 90, (int) (width * 0.2), ButtonHeight).build();
 
         RenderingPositionX = new AbstractSliderButton(width / 2 + 5, 140 - ButtonDistance - ButtonHeight, (int) (width * 0.2) - 6, ButtonHeight, Component.literal((modConfig.getRenderingPositionX() >= width1 || modConfig.getRenderingPositionY() >= height1) ? "已关闭强度显示" : ("显示位置X:" + modConfig.getRenderingPositionX())), (double) modConfig.getRenderingPositionX() / width1) {
             @Override
@@ -169,6 +150,9 @@ public class ConfigScreen extends Screen {
             if(!client.hasSingleplayerServer()) return;
             IntegratedServer server = client.getSingleplayerServer();
             if(!(server != null && server.isPublished())) return;
+            if (!webSocketServer.getConnected()) return;
+            if (!twoPlayerMode && server.getPlayerList().getPlayerByName(secondPlayer) == null) return;
+            if (twoPlayerMode) webSocketServer.emergencyStop();
             twoPlayerMode = !twoPlayerMode;
             TwoPlayerMode.setMessage(Component.literal((twoPlayerMode) ? "本地雙人模式：开" : "本地雙人模式：关"));
         }).bounds((int) ((double) width / 2 - (width * 0.4) - 5), 140 - (2 * (ButtonDistance + ButtonHeight)), (int) (width * 0.4), ButtonHeight).tooltip(Tooltip.create(Component.literal("只有在单人模式开启局域网联机\n并且2p设置有人且在线才可启用\n2p退出游戏自动关闭\n本地双人模式每次启动游戏需要重新设置"))).build();
@@ -176,6 +160,7 @@ public class ConfigScreen extends Screen {
         secondPlayerName = new EditBox(this.font, (int) ((double) width / 2 + 6 + (int) (width * 0.2)), 140 - (2 * (ButtonDistance + ButtonHeight)), (int) (width * 0.2), ButtonHeight, Component.literal("输入玩家名字"));
         secondPlayerName.setMaxLength(16);
         secondPlayerName.setHint(Component.literal(secondPlayer).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xaaaaaa))));
+        secondPlayerName.setValue(secondPlayer.equals("null") ? "" : secondPlayer);
         secondPlayerName.setResponder(this::secondPlayerNameText);
 
 
@@ -190,7 +175,7 @@ public class ConfigScreen extends Screen {
         addRenderableWidget(RenderingPositionY);
         addRenderableWidget(MaxStrength);
         addRenderableWidget(TwoPlayerMode);
-        addRenderableWidget(SPQS);
+        addRenderableWidget(stop);
         addRenderableWidget(secondPlayerName);
 //        addRenderableWidget(CustomConfig);
     }

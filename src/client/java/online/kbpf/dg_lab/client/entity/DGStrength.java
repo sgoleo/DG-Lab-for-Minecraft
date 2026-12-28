@@ -1,7 +1,7 @@
 package online.kbpf.dg_lab.client.entity;
 
 public class DGStrength {
-    private int AStrength, BStrength, AMaxStrength, BMaxStrength, ADelayTime, BDelayTime;
+    private volatile int AStrength, BStrength, AMaxStrength, BMaxStrength, ADelayTime, BDelayTime;
 
     public DGStrength() {
         AStrength = 0;

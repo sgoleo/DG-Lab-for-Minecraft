@@ -1,12 +1,8 @@
-# Minecraft 26.1 遷移指南
+# Minecraft 26.1 遷移紀錄
 
-## 概述
+26.1.2 已完成移植，採用 Java 25、Gradle 9.4.0、Loom 1.16.3 與 Mojang 原始命名。請以 gradle.properties 和 build.gradle 為準。以下為早期規劃，compile_errors.txt 是當時的失敗紀錄。
 
-本文檔記錄將 DG-Lab 模組從 Minecraft 1.21.10 升級到 Minecraft 26.1 的完整遷移路線圖。
-
-**狀態**: ⏳ 等待 Fabric Loom 1.16 發佈
-
-## 當前版本 (1.21.10)
+## 舊版本 (1.21.10)
 
 ```properties
 minecraft_version=1.21.10

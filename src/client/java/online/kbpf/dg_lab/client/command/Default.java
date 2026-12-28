@@ -1,6 +1,5 @@
 package online.kbpf.dg_lab.client.command;
 
-import online.kbpf.dg_lab.client.Tool.FrequencyTool.FrequencyTool;
 import online.kbpf.dg_lab.client.entity.DGStrength;
 import online.kbpf.dg_lab.client.Tool.DGWaveformTool;
 import online.kbpf.dg_lab.client.Config.ModConfig;
@@ -29,11 +28,24 @@ public class Default {
     public static void register(ModConfig modConfig, StrengthConfig StrengthConfig, webSocketServer webSocketServer){
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(literal("dglab")
                         .executes(context -> {
-                                    context.getSource().sendFeedback(Component.literal("此mod还在测试版"));
+                                    context.getSource().sendFeedback(Component.literal("掃碼後確認雙通道歸零，使用 /dglab arm <A上限> <B上限>，按 P 停止"));
                                     context.getSource().sendFeedback(Component.literal("默认使用按键O打开配置页面"));
                                     return 1;
                                 }
                         )
+                        .then(literal("stop").executes(context -> {
+                            webSocketServer.emergencyStop();
+                            context.getSource().sendFeedback(Component.literal("已停止，重新啟用須掃碼配對"));
+                            return 1;
+                        }))
+                        .then(literal("arm").then(argument("maxA", IntegerArgumentType.integer(0, 200))
+                                .then(argument("maxB", IntegerArgumentType.integer(0, 200)).executes(context -> {
+                                    boolean ok = webSocketServer.arm(IntegerArgumentType.getInteger(context,"maxA"),
+                                            IntegerArgumentType.getInteger(context,"maxB"));
+                                    context.getSource().sendFeedback(Component.literal(ok ? "已啟用，按 P 停止" :
+                                            webSocketServer.status() + "。請確認配對、雙通道歸零及上限"));
+                                    return ok ? 1 : 0;
+                                }))))
                         .then(literal("createQR")
                                 .executes(context -> {
                                     ToolQR.CreateQR();
@@ -45,11 +57,8 @@ public class Default {
                                             return 1;
                                         }))
                                 .then(literal("set").then(argument("AStrength", IntegerArgumentType.integer()).then(argument("BStrength", IntegerArgumentType.integer()).executes(context -> {
-                                    DGStrength DGStrength = webSocketServer.getStrength();
-                                    DGStrength.setAStrength(IntegerArgumentType.getInteger(context, "AStrength"));
-                                    DGStrength.setBStrength(IntegerArgumentType.getInteger(context, "BStrength"));
-                                    webSocketServer.setStrength(DGStrength);
-                                    webSocketServer.sendStrength();
+                                    webSocketServer.sendStrengthToClient(IntegerArgumentType.getInteger(context, "AStrength"), 2, 1);
+                                    webSocketServer.sendStrengthToClient(IntegerArgumentType.getInteger(context, "BStrength"), 2, 2);
                                     return 1;
                                 })))))
                         .then(literal("WebSocketServer")
@@ -63,7 +72,7 @@ public class Default {
                                         throw new RuntimeException(e);
                                     }
 
-                                    webSocketServer.start();
+                                    webSocketServer.ensureStarted();
                                     return 1;
                                 }))
                                 .then(literal("AutoStart")
@@ -88,7 +97,7 @@ public class Default {
                                     context.getSource().sendFeedback(Component.literal("没受伤多长时间开始下降强度A:" + StrengthConfig.getADelayTime() + "B:" + StrengthConfig.getBDelayTime()));
                                     context.getSource().sendFeedback(Component.literal("下降强度时每次的间隔时间A:" + StrengthConfig.getADownTime() + "B:" + StrengthConfig.getBDownTime()));
                                     context.getSource().sendFeedback(Component.literal("下降强度时每次的降低强度数值A:" + StrengthConfig.getADownValue() + "B:" + StrengthConfig.getBDownValue()));
-                                    context.getSource().sendFeedback(Component.literal("时间的单位为40ms,即1=40ms"));
+                                    context.getSource().sendFeedback(Component.literal("一般遊戲刻為 50ms"));
                                     return 1;
                                 })
                                 .then(literal("set")
@@ -136,7 +145,7 @@ public class Default {
                         )
                         .then(literal("test")
                                 .then(argument(("text"), StringArgumentType.string()).executes(context -> {
-                                    context.getSource().sendFeedback(Component.literal(FrequencyTool.toFrequency(StringArgumentType.getString(context, "test"))));
+                                    context.getSource().sendFeedback(Component.literal(DGWaveformTool.TextToWaveform(StringArgumentType.getString(context, "text"))));
                                     return 1;
                                 }))
                                 .then(literal("send").then(argument(("text"), StringArgumentType.string()).executes(context -> {

@@ -45,12 +45,17 @@ public class StrengthConfig {
             return new StrengthConfig(5, 2, 5, 5, 2, 2, 15, 15, 50, 50);
         }
         try (Reader reader = new FileReader("config/dg-lab/StrengthConfig.json")) {
-            return gson.fromJson(reader, StrengthConfig.class);
+            StrengthConfig loaded = gson.fromJson(reader, StrengthConfig.class);
+            if (loaded != null) {
+                loaded.setADownTime(loaded.ADownTime);
+                loaded.setBDownTime(loaded.BDownTime);
+                return loaded;
+            }
         } catch (JsonSyntaxException | IOException e) {
             e.printStackTrace();
             // Handle other JSON related exceptions
         }
-        return null;
+        return new StrengthConfig(0, 0, 5, 5, 2, 2, 15, 15, 0, 0);
     }
 
 

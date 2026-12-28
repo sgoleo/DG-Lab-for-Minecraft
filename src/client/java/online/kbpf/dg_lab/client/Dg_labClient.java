@@ -32,7 +32,7 @@ public class Dg_labClient implements ClientModInitializer {
     public static Map<String, Waveform> waveformMap = WaveformConfig.LoadWaveform();
     public static boolean twoPlayerMode = false;
     public static String secondPlayer = "null";
-    public static int secondPlayerQuitStrength = 200;
+    private static KeyMapping stopKey;
 
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Dg_lab.MODID, "key_category"));
     private static KeyMapping keyBinding;
@@ -63,7 +63,15 @@ public class Dg_labClient implements ClientModInitializer {
 
         ));
 
+        stopKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "DG-Lab 全部停止", InputConstants.Type.KEYBOARD, SDLScancode.SDL_SCANCODE_P, CATEGORY));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(
+                client -> webSocketServer.shutdown());
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> webSocketServer.emergencyStop());
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (stopKey.consumeClick()) webSocketServer.emergencyStop();
             while (keyBinding.consumeClick()) {
                 client.gui.setScreen(new ConfigScreen());
             }
@@ -71,7 +79,7 @@ public class Dg_labClient implements ClientModInitializer {
         //指令定义
         Default.register(modConfig, strengthConfig, webSocketServer);
 
-        if(modConfig.getAutoStartWebSocketServer()) webSocketServer.start();
+        if(modConfig.getAutoStartWebSocketServer()) webSocketServer.ensureStarted();
     }
 
 

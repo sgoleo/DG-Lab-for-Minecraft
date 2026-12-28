@@ -27,7 +27,7 @@ public class CustomScreen extends Screen {
 
         super(Component.literal("自定义波形界面"));
         if(waveformMap.containsKey(waveformKey)) {
-            list = waveformMap.get(waveformKey).getList();
+            list = waveformMap.get(waveformKey).DataToGraph().getList();
         }
         this.waveformKey = waveformKey;
     }
@@ -57,17 +57,17 @@ public class CustomScreen extends Screen {
         customListWidget = new CustomListWidget(client, width, height - 40, 20, 8);
 
 
-        add = Button.builder(Component.literal((list.size() >= 348) ? "---MAX---" : "+"), button -> {
+        add = Button.builder(Component.literal((list.size() >= 400) ? "---MAX---" : "+"), button -> {
 
 
-            if(list.size() < 348) {
+            if(list.size() < 400) {
                 add.setMessage(Component.literal("+"));
                 for (int i = 1; i <= 4; i++) {
                     list.add(new ControlBar());
                     customListWidget.addCustomEntry(new CustomListWidget.Entry(customListWidget, list.size() - 1));
                 }
             }
-            add.setMessage(Component.literal((list.size() >= 348) ? "---MAX---" : "+"));
+            add.setMessage(Component.literal((list.size() >= 400) ? "---MAX---" : "+"));
 
         }).bounds((int) (width * 0.1), height - 17, (int) (width * 0.7), 15).build();
 
@@ -79,7 +79,7 @@ public class CustomScreen extends Screen {
                     list.removeLast();
                 }
             }
-            add.setMessage(Component.literal((list.size() >= 348) ? "---MAX---" : "+"));
+            add.setMessage(Component.literal((list.size() >= 400) ? "---MAX---" : "+"));
         }).bounds((int) (width * 0.8), height - 17, (int) (width * 0.1), 15).build();
 
         for (int i = 0; i <list.size(); i++){

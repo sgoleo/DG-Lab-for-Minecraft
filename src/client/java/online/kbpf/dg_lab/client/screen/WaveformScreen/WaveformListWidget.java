@@ -89,7 +89,7 @@ public class WaveformListWidget extends AbstractSelectionList<WaveformListWidget
 
 
             waveformDataText = new EditBox(textRenderer, 0, 0, 100, ButtonHeight, Component.literal(""));
-            waveformDataText.setMaxLength(100000);
+            waveformDataText.setMaxLength(1900);
 
             waveformDataText.setValue(waveform.getWaveform());
 
@@ -98,7 +98,7 @@ public class WaveformListWidget extends AbstractSelectionList<WaveformListWidget
             waveformDataText.setHint(Component.literal("输入波形代码").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xaaaaaa))));
 
             waveformDataText.setResponder(inputText -> {
-                waveform.setWaveform(inputText);
+                if (DGWaveformTool.checkAndCountValidSubstrings(inputText) > 0) waveform.setWaveform(inputText);
             });
 
             customButton = Button.builder(Component.literal("✏"), button -> {
@@ -116,7 +116,8 @@ public class WaveformListWidget extends AbstractSelectionList<WaveformListWidget
             }).bounds(0, 0, 15, ButtonHeight).tooltip(Tooltip.create(Component.literal("点击粘贴波形代码"))).build();
 
             testButton = Button.builder(Component.literal("\uD83D\uDCE8"), button -> {
-                webSocketServer.sendDGWaveForm(waveformDataText.getValue(), 1);
+                if (DGWaveformTool.checkAndCountValidSubstrings(waveformDataText.getValue()) > 0)
+                    webSocketServer.sendDGWaveForm(waveformDataText.getValue(), key.startsWith("B") ? 2 : 1);
             }).bounds(0, 0, 15, ButtonHeight).tooltip(Tooltip.create(Component.literal("发送到终端1通道"))).build();
 
 

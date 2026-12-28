@@ -1,303 +1,180 @@
 package online.kbpf.dg_lab.client.webSocketServer;
 
-
 import online.kbpf.dg_lab.client.entity.DGStrength;
-import online.kbpf.dg_lab.client.entity.clientInfo;
-import com.google.gson.Gson;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
-import net.minecraft.network.chat.Component;
 import org.java_websocket.WebSocket;
 import org.java_websocket.handshake.ClientHandshake;
 import org.java_websocket.server.WebSocketServer;
-import net.minecraft.client.Minecraft;
-import java.net.InetSocketAddress;
-import java.util.Timer;
-import java.util.TimerTask;
 
+import java.net.InetSocketAddress;
+import java.util.UUID;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
 
 import static online.kbpf.dg_lab.client.Dg_labClient.waveformMap;
 
-
 public class webSocketServer extends WebSocketServer {
-
-    // 指示服务器是否正在运行
-    private boolean isRunning = false;
-
-    // 指示是否有客户端连接
-    private boolean isConnected = false;
-
-    // 与客户端的WebSocket连接
+    private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(
+            Thread.ofPlatform().daemon().name("DG-Lab heartbeat").factory());
+    private String token;
+    private boolean v4, starting, running;
     private WebSocket client;
+    private Protocol session;
+    private long opened, lastTick, heartbeat;
+    private static final long SECOND = 1_000_000_000L;
 
-    // 客户端信息
-    private clientInfo clientInfo = new clientInfo("bind", "1234-123456789-12345-12345-00", "", "targetId");
-
-    // 存储强度相关数据的DGStrength对象
-    private DGStrength dgStrength = new DGStrength();
-
-    //存储频率相关数据的DGFrequency对象
-
-
-    /**
-     * webSocketServer类的构造函数。
-     * @param address 绑定WebSocket服务器的地址。
-     */
     public webSocketServer(InetSocketAddress address) {
-        super(address);
+        super(address, 2);
+        setConnectionLostTimeout(10);
     }
 
-    @Override
-    public void onOpen(WebSocket conn, ClientHandshake handshake) {
-        if (!isConnected) {
-            dgStrength = new DGStrength();
-            isConnected = true;
-            client = conn;
-            // 在连接时发送客户端信息
-            client.send(new Gson().toJson(clientInfo, clientInfo.class));
-            Minecraft.getInstance().player.sendSystemMessage(Component.literal("==="));
-            Minecraft.getInstance().player.sendSystemMessage(Component.literal("作者不对使用此模组造成的人身伤害和精神伤害负责"));
-            Minecraft.getInstance().player.sendSystemMessage(Component.literal("使用此模组请自行注意人身安全"));
-            Minecraft.getInstance().player.sendSystemMessage(Component.literal("==="));
-
-            // 创建一个定时器以定期发送心跳和更新强度信息
-            Timer timer = new Timer();
-            timer.schedule(new TimerTask() {
-
-                @Override
-                public void run() {
-                    if (isConnected) {
-                            clientInfo.setType("heartbeat");
-                            clientInfo.setMessage("200");
-                            conn.send(new Gson().toJson(clientInfo, clientInfo.class));
-
-
-                    }
-                }
-            }, 0, 60000); // 每1min执行一次
-        } else {
-            conn.send("{\"type\":\"error\",\"message\":\"400\"}");
+    public synchronized void ensureStarted() {
+        if (!starting && !running) {
+            starting = true;
+            start();
         }
     }
 
     @Override
-    public void onClose(WebSocket conn, int code, String reason, boolean remote) {
-        if (conn.equals(client)) {
-            isConnected = false;
+    public synchronized void onStart() {
+        running = true;
+        timer.scheduleAtFixedRate(this::check, 1, 1, TimeUnit.SECONDS);
+    }
+
+    public synchronized String newQr(String host, int port, boolean useV4) {
+        if (client != null) throw new IllegalStateException("請先停止目前連線");
+        ensureStarted();
+        token = UUID.randomUUID().toString();
+        v4 = useV4;
+        opened = System.nanoTime();
+        return Protocol.qr(host, port, token, v4);
+    }
+
+    private synchronized void check() {
+        long now = System.nanoTime();
+        if (session == null) {
+            if (now - opened > 120 * SECOND) token = null;
+            return;
+        }
+        if ((!session.paired() && now - opened > 10 * SECOND) || session.expired(now) ||
+                (session.active() && now - lastTick > 3 * SECOND)) {
+            emergencyStop();
+        } else if (now - heartbeat >= 60 * SECOND) {
+            heartbeat = now;
+            perform(Protocol::heartbeat);
+        }
+    }
+
+    @Override
+    public synchronized void onOpen(WebSocket conn, ClientHandshake handshake) {
+        String path = handshake.getResourceDescriptor();
+        boolean pathBound = v4 ? ("/?tid=" + token).equals(path) : ("/" + token).equals(path);
+        // Some legacy apps strip the controller ID from the URL and send it in bind.
+        if (client != null || token == null || System.nanoTime() - opened > 120 * SECOND ||
+                (!pathBound && (v4 || !"/".equals(path)))) {
+            conn.close(4001, "Pairing unavailable");
+            return;
+        }
+        client = conn;
+        session = new Protocol(token, v4, conn::send);
+        opened = heartbeat = System.nanoTime();
+        perform(p -> p.open(pathBound));
+    }
+
+    @Override
+    public synchronized void onMessage(WebSocket conn, String raw) {
+        if (client == conn) perform(p -> p.receive(raw));
+    }
+
+    private void perform(Consumer<Protocol> action) {
+        if (session == null) return;
+        try {
+            boolean active = session.active();
+            action.accept(session);
+            if (active && !session.active()) emergencyStop();
+        } catch (RuntimeException e) {
+            emergencyStop();
+        }
+    }
+
+    @Override
+    public synchronized void onClose(WebSocket conn, int code, String reason, boolean remote) {
+        if (client == conn) {
+            session = null;
             client = null;
-            clientInfo = new clientInfo("bind", "1234-123456789-12345-12345-00", "", "targetId");
+            token = null;
         }
     }
 
     @Override
-    public void onMessage(WebSocket conn, String message) {
+    public synchronized void onError(WebSocket conn, Exception error) {
+        if (conn == null || client == conn) emergencyStop();
+        System.err.println("DG-Lab socket: " + error.getClass().getSimpleName());
+    }
 
-        clientInfo tmp = new Gson().fromJson(message, clientInfo.class);
-
-        if (tmp.getMessage().equals("DGLAB") && tmp.getType().equals("bind") && tmp.getClientId().equals("1234-123456789-12345-12345-01") && tmp.getTargetId().equals(clientInfo.getClientId())) {
-            clientInfo = tmp;
-            clientInfo.setMessage("200");
-            client.send(new Gson().toJson(clientInfo, clientInfo.class));
-        } else if (tmp.getType().equals("msg")) {
-            String message1 = tmp.getMessage();
-            StringBuilder number = new StringBuilder();
-            int count = 0;
-            boolean iscount = false;
-            for (char ch : message1.toCharArray()) {
-                if (Character.isDigit(ch)) {
-                    iscount = true;
-                    number.append(ch);
-                } else if (iscount) {
-                    switch (count) {
-                        case 0:
-                            dgStrength.setAStrength(Integer.parseInt(number.toString()));
-                            break;
-                        case 1:
-                            dgStrength.setBStrength(Integer.parseInt(number.toString()));
-                            break;
-                        case 2:
-                            dgStrength.setAMaxStrength(Integer.parseInt(number.toString()));
-                            break;
-                        case 3:
-                            dgStrength.setBMaxStrength(Integer.parseInt(number.toString()));
-                            break;
-                    }
-                    number = new StringBuilder();
-                    count++;
-                }
-            }
-            int Number = Integer.parseInt(number.toString());
-            if (Number == 405) {
-                    Minecraft.getInstance().player.sendSystemMessage(Component.literal("发送的消息长度超过1950").withStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xFF0000))));
-            }
-
-            // 设置最终的BMaxStrength值
-            else dgStrength.setBMaxStrength(Number);
+    public synchronized void emergencyStop() {
+        token = null;
+        if (client == null) return;
+        WebSocket peer = client;
+        try {
+            if (peer.isOpen()) session.halt();
+        } catch (RuntimeException ignored) {
+            // A broken transport cannot confirm that the final commands arrived.
+        } finally {
+            session = null;
+            client = null;
+            peer.close(1000, "Stopped");
         }
     }
 
-    @Override
-    public void onError(WebSocket conn, Exception ex) {
-        ex.printStackTrace(); // 打印错误信息
-    }
-
-    @Override
-    public void onStart() {
-        isRunning = true; // 设置服务器为运行状态
-    }
-
-    /**
-     * 向连接的客户端发送消息。
-     * @param value 强度值
-     * @param mode 强度变化模式（0: 减少，1: 增加，2: 设置为指定值）
-     * @param A1or2B 与强度相关的通道（1: A通道，2: B通道）
-     */
-    public void sendStrengthToClient(int value, int mode, int A1or2B) {
-        if (isConnected) {
-            clientInfo.setMessage("strength-" + A1or2B + '+' + mode + '+' + value);
-            clientInfo.setType("msg");
-            client.send(new Gson().toJson(clientInfo, clientInfo.class));
+    public void shutdown() {
+        emergencyStop();
+        timer.shutdownNow();
+        if (starting) {
+            try { stop(1000); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         }
     }
 
-    /**
-     * 设置A通道和B通道的倒计时时间。
-     * @param A A通道的倒计时时间
-     * @param B B通道的倒计时时间
-     */
-    public void  setDelayTime(int A, int B) {
-        dgStrength.setADelayTime(A);
-        dgStrength.setBDelayTime(B);
-    }
-    public void  setADelayTime(int A) {
-        dgStrength.setADelayTime(A);
-    }
-    public void  setBDelayTime(int B) {
-        dgStrength.setBDelayTime(B);
+    public synchronized String status() {
+        if (session != null) return session.status();
+        if (token != null) return "等待掃碼";
+        return running ? "等待建立 QR" : "未連接";
     }
 
-    /**
-     * 设置强度值。
-     * @param DGStrength 包含新强度值的DGStrength对象
-     */
-    public void setStrength(DGStrength DGStrength) {
-        dgStrength = DGStrength;
+    public synchronized boolean arm(int a, int b) {
+        lastTick = System.nanoTime();
+        return session != null && session.arm(a, b);
     }
 
-    /**
-     * 向连接的客户端发送当前强度值。
-     */
-    public void sendStrength() {
-        if (isConnected) {
-            clientInfo.setType("msg");
-            clientInfo.setMessage("strength-1+2+" + Math.min(dgStrength.getAStrength(), dgStrength.getAMaxStrength()));
-            client.send(new Gson().toJson(clientInfo, clientInfo.class));
+    public synchronized boolean getConnected() { return session != null && session.active(); }
+    public synchronized void gameTick() { lastTick = System.nanoTime(); }
+    public synchronized DGStrength getStrength() { return session == null ? new DGStrength() : session.state; }
 
-            clientInfo.setMessage("strength-2+2+" + Math.min(dgStrength.getBStrength(), dgStrength.getBMaxStrength()));
-            client.send(new Gson().toJson(clientInfo, clientInfo.class));
-        }
+    public synchronized void setDelayTime(int a, int b) {
+        setADelayTime(a);
+        setBDelayTime(b);
+    }
+    public synchronized void setADelayTime(int value) {
+        if (getConnected()) session.state.setADelayTime(value);
+    }
+    public synchronized void setBDelayTime(int value) {
+        if (getConnected()) session.state.setBDelayTime(value);
     }
 
-    /**
-     * 获取当前的强度值。
-     * @return 包含强度值的DGStrength对象
-     */
-    public DGStrength getStrength() {
-        return dgStrength;
+    public synchronized void sendStrengthToClient(int value, int mode, int channel) {
+        perform(p -> p.strength(value, mode, channel));
     }
 
-    //清除频率
-    public void CleanFrequency(int A1orB2) {
-        if(isConnected) {
-            clientInfo.setType("msg");
-            if(A1orB2 == 1) clientInfo.setMessage("clear-1");
-            else if(A1orB2 == 2) clientInfo.setMessage("clear-2");
-            client.send(new Gson().toJson(clientInfo, online.kbpf.dg_lab.client.entity.clientInfo.class));
-        }
+    public synchronized void CleanFrequency(int channel) {
+        perform(p -> p.clear(channel));
     }
 
-
-
-
-    /**
-     * 根据指定类型将DG频率数据发送给客户端。
-     *
-     * @param Damage2orHealth3 要发送的数据类型：
-     *                                    1 表示自定义频率数据，
-     *                                    2 表示伤害频率数据，
-     *                                    3 表示治疗频率数据。
-     * @param cleanPrevious 如果为true，则在发送新消息之前清除之前的消息。
-     */
-    public void sendDgWaveform(int Damage2orHealth3, boolean cleanPrevious, int A1orB2) {
-
-        if (isConnected) {
-            // 如果需要清除之前的数据
-            if (cleanPrevious) CleanFrequency(A1orB2);
-
-
-            clientInfo.setType("msg"); // 将消息类型设置为"msg"
-
-            // 检查要发送的数据类型
-            if (Damage2orHealth3 == 2) {
-                // 发送伤害波形
-                if (A1orB2 == 1) {
-                    // 发送到A通道
-                    clientInfo.setMessage("pulse-A:[" + waveformMap.get("ADamage").getWaveform() + "]");
-                    client.send(new Gson().toJson(clientInfo, online.kbpf.dg_lab.client.entity.clientInfo.class));
-
-                } else if (A1orB2 == 2) {
-                    // 发送到B通道
-                    clientInfo.setMessage("pulse-B:[" + waveformMap.get("BDamage").getWaveform() + "]");
-                    client.send(new Gson().toJson(clientInfo, online.kbpf.dg_lab.client.entity.clientInfo.class));
-                }
-            } else if (Damage2orHealth3 == 3) {
-                // 发送治疗波形
-                if (A1orB2 == 1) {
-                    // 发送到A通道
-                    clientInfo.setMessage("pulse-A:[" + waveformMap.get("AHealing").getWaveform() + "]");
-                    client.send(new Gson().toJson(clientInfo, online.kbpf.dg_lab.client.entity.clientInfo.class));
-                } else if (A1orB2 == 2) {
-                    // 发送到B通道
-                    clientInfo.setMessage("pulse-B:[" + waveformMap.get("BHealing").getWaveform() + "]");
-                    client.send(new Gson().toJson(clientInfo, online.kbpf.dg_lab.client.entity.clientInfo.class));
-                }
-            }
-        }
+    public synchronized void sendDgWaveform(int kind, boolean replace, int channel) {
+        String key = (channel == 1 ? "A" : "B") + (kind == 2 ? "Damage" : "Healing");
+        perform(p -> p.pulse(waveformMap.get(key).getWaveform(), channel, replace));
     }
 
-
-    public void sendDGWaveForm(String message, int A1orB2){
-        if(isConnected){
-            clientInfo.setType("msg");
-            if(A1orB2 == 1) {
-                CleanFrequency(1);
-                clientInfo.setMessage("pulse-A:[" + message + "]");
-            }
-            else {
-                CleanFrequency(2);
-                clientInfo.setMessage("pulse-B:[" + message + "]");
-            }
-            client.send(new Gson().toJson(clientInfo, online.kbpf.dg_lab.client.entity.clientInfo.class));
-        }
-    }
-
-
-
-
-
-    /**
-     * 检查服务器是否正在运行。
-     * @return 如果服务器正在运行，则返回true；否则返回false。
-     */
-    public boolean getState() {
-        return isRunning;
-    }
-
-    /**
-     * 检查是否有客户端当前连接。
-     * @return 如果有客户端连接，则返回true；否则返回false。
-     */
-    public boolean getConnected() {
-        return isConnected;
+    public synchronized void sendDGWaveForm(String raw, int channel) {
+        perform(p -> p.pulse(raw, channel, true));
     }
 }

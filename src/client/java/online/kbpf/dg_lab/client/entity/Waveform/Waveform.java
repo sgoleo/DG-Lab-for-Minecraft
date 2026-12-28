@@ -17,10 +17,7 @@ public class Waveform {
 
 
     public Waveform() {
-        List<ControlBar> list = new ArrayList<>();
-        ControlBar controlBar = new ControlBar(0, 0, false, false);
-        for(int i = 1; i <= 4; i++)
-            list.add(controlBar);
+        for (int i = 0; i < 4; i++) list.add(new ControlBar());
     }
 
     public Waveform(List<ControlBar> list) {
@@ -113,6 +110,7 @@ public class Waveform {
                 strength = new StringBuilder();
             }
         }
+        if (waveform.isEmpty()) return;
         waveform.deleteCharAt(waveform.length() - 1);
         this.waveform = waveform.toString();
         updateDuration();

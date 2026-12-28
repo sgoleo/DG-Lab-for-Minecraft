@@ -10,7 +10,7 @@ public class ControlBar {
 
     public ControlBar(int strength, int frequency, boolean s_on_off, boolean f_on_off) {
         this.strength = strength;
-        this.frequency = (frequency < 10 || frequency > 100) ? 10 : frequency;
+        this.frequency = (frequency < 10 || frequency > 240) ? 10 : frequency;
         S_on_off = s_on_off;
         F_on_off = f_on_off;
     }
@@ -35,7 +35,7 @@ public class ControlBar {
     }
 
     public void setFrequency(int frequency) {
-        this.frequency = (frequency < 10 || frequency > 100) ? 10 : frequency;
+        this.frequency = (frequency < 10 || frequency > 240) ? 10 : frequency;
     }
 
     public boolean isS_on_off() {

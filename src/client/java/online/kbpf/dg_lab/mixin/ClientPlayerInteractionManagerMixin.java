@@ -19,8 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MultiPlayerGameMode.class)
 public class ClientPlayerInteractionManagerMixin {
 
-    @Inject(method = "destroyBlock", at = @At("HEAD"))
+    @Inject(method = "destroyBlock", at = @At("RETURN"))
     private void onBreakBlock(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValue()) return;
         // 從 Dg_labClient 獲取 server 和 config 的實例
         webSocketServer server = Dg_labClient.getServer();
         StrengthConfig strengthConfig = Dg_labClient.getStrengthConfig();
